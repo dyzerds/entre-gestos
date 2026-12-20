@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Aprende Língua Gestual Portuguesa. Explora o alfabeto manual, soletra o teu nome e treina o reconhecimento de letras.">
+  <title>Entre Gestos · Língua Gestual Portuguesa</title>
+  <link rel="icon" href="assets/hand.svg">
+  <link rel="preload" href="assets/font.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="#aprender"><img src="assets/hand.svg" width="44" height="44" alt="">Entre Gestos</a>
+    <nav aria-label="Principal"></nav>
+    <button id="profile" data-do="profile" aria-haspopup="dialog"></button>
+  </div></header>
+  <div class="wrap" id="warning" role="status"></div>
+  <main class="wrap" tabindex="-1"><noscript>Ativa o JavaScript para começar a praticar.</noscript></main>
+  <footer class="wrap"><span>Entre Gestos · Língua Gestual Portuguesa</span>
+    <button data-do="sources">Fontes e créditos</button><button data-do="profile">Guardar progresso</button>
+  </footer>
+  <dialog aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
