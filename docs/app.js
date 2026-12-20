@@ -3,6 +3,7 @@ import {pictures,details} from './pictures.js'
 import {topics} from './topics.js'
 import {dictionary,clipsById,findWords,films,groups,redes,wordVideos} from './videos.js'
 import {scenes,sceneLessons} from './scenes.js'
+import {createMirror} from './mirror.js'
 import * as cloud from './cloud.js'
 import {current,profiles,init,choose,record,folderFor,canLink,linkFolder} from './storage.js'
 
@@ -150,6 +151,11 @@ function steps(){
     ${i===list.length-1?btn('finish:nomes','Concluir','primary'):btn('jump:'+(i+1),'Seguinte','primary')}</div>`
 }
 let looping=false
+const mirror=createMirror({openCamera:options=>navigator.mediaDevices.getUserMedia(options),report:toast})
+let requestedMirror
+new window.MutationObserver(mirror.check).observe(main,{childList:true,subtree:true})
+window.addEventListener('pagehide',mirror.stop)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mirror.stop()})
 function saveLabel(id){
   return icon('bookmark')+(summary().saved.has(id)?'Guardado':'Guardar')
 }
@@ -161,6 +167,7 @@ function player([id,channel,title],short=false){
     <div class="tools">${external('https://www.youtube.com/watch?v='+id,channel+' · YouTube')}
       ${short?`<button data-do="loop" aria-pressed="${looping}">${icon('rotate-ccw')} Em ciclo</button>`:''}
       ${clipsById.has(id)?`<button data-do="save:${id}" aria-pressed="${summary().saved.has(id)}">${saveLabel(id)}</button>`:''}
+      ${navigator.mediaDevices?.getUserMedia?'<button data-do="mirror" aria-pressed="false">Espelho</button>':''}
     </div></div>`
 }
 function filmList(id,index=0){
@@ -482,6 +489,7 @@ function progress(s){
    </section><aside>${progressPanel(s)}<article class="card"><h2>O teu histórico</h2>${reminder()}${btn('profile','Gerir progresso','secondary')}</article></aside></div>`
 }
 function render(){
+  mirror.stop()
   clearTimeout(readerTimer)
   const [name,arg]=location.hash.slice(1).split('/')
   page=name||'aprender'
@@ -513,6 +521,7 @@ function render(){
   main.focus({preventScroll:true})
 }
 function modal(title,content){
+  mirror.stop()
   dialog.innerHTML=`<div class="line"><h2 id="modal-title">${title}</h2><button aria-label="Fechar" data-do="close">${icon('x')}</button></div>${content}<p role="status" id="message"></p>`
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
@@ -589,6 +598,7 @@ function sources(){
    <div class="letters">${letters.map(c=>external(source+c.toLowerCase()+'.jpg',c)).join('')}</div>
    <p>Os desenhos ajudam a reconhecer as letras. Para aprenderes o movimento, consulta as demonstrações e pratica com um docente de LGP. Os exercícios ainda não foram validados por um docente surdo de LGP.</p>
    <h3>Recursos de aprendizagem</h3>
+   <p>O espelho é opcional. A imagem da câmara fica no dispositivo. O Entre Gestos não grava, não transmite a imagem e não pede o microfone. Ao mudar de separador ou sair do exercício, a câmara desliga-se.</p>
    <p>Os vídeos são apresentados pelo YouTube no modo de privacidade melhorada. Abrir uma aula com vídeo estabelece ligação ao YouTube. Os vídeos pertencem aos respetivos autores. Os cenários e as opções de resposta são exercícios do Entre Gestos.</p>
    ${external('https://projetoredes.org/?page_id=384','Projeto REDES · Aprender LGP')}
    ${external('https://projetoredes.org/?page_id=7026','Projeto REDES · Frequência Bilingue Precoce')}
@@ -655,6 +665,20 @@ document.addEventListener('click',async e=>{
   if(!action)return
   const [a,k]=action.split(':')
   switch(a){
+    case 'mirror':
+      if(control.getAttribute('aria-pressed')==='true')mirror.stop()
+      else{
+        requestedMirror=control
+        modal('Praticar ao espelho',`<p>Vê a tua imagem ao lado do vídeo ou por baixo dele. Afasta-te um pouco para veres o rosto, os braços e as mãos.</p>
+        <p>A imagem fica neste dispositivo. A aplicação não grava, não envia imagens e não usa o microfone. Não há avaliação automática.</p>
+        <p>A câmara desliga-se quando fechas o espelho, sais do exercício ou mudas de separador.</p>
+        <div class="actions">${btn('close','Cancelar','secondary')}${btn('camera','Ligar câmara','primary')}</div>`)
+      }
+      break
+    case 'camera':
+      dialog.close()
+      await mirror.start(requestedMirror)
+      break
     case 'filter':{
       const done=summary().done
       main.querySelectorAll('.filters button').forEach(b=>b.setAttribute('aria-pressed',b===control))

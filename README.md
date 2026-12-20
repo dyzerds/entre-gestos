@@ -7,7 +7,8 @@ Uma introdução à LGP para quem lê português europeu. O percurso tem 29 aula
 ## Praticar com vídeo
 
 - [Vocabulário](https://dyzerds.github.io/entre-gestos/#vocabulario) permite procurar 90 gestos por palavra ou tema. Usa **Guardar** para os treinar em **Rever**. **Copiar ligação** cria um endereço para o gesto, sem incluir dados do perfil.
-- [Conversas](https://dyzerds.github.io/entre-gestos/#conversas) apresenta 24 intervenções gravadas em LGP. Escolhe uma resposta em português e experimenta comunicá-la em gestos. **Trocar de papel** permite fazer a pergunta ou o pedido antes de ver o exemplo. As alternativas escritas são exercícios de compreensão criados para a aplicação. A prática em gestos é de autoavaliação. Não se utiliza a câmara.
+- [Conversas](https://dyzerds.github.io/entre-gestos/#conversas) apresenta 24 intervenções gravadas em LGP. Escolhe uma resposta em português e experimenta comunicá-la em gestos. **Trocar de papel** permite fazer a pergunta ou o pedido antes de ver o exemplo. As alternativas escritas são exercícios de compreensão criados para a aplicação. A prática em gestos é de autoavaliação.
+- **Espelho** permite comparar movimentos com o vídeo em navegadores com acesso à câmara. A aplicação só pede a câmara ao escolheres **Ligar câmara**, sem pedir o microfone. A pré-visualização é local, sem gravação, envio de imagens ou avaliação automática. Fecha o espelho, muda de separador ou sai da atividade para desligar a câmara.
 - [Cinco gestos surpresa](https://dyzerds.github.io/entre-gestos/#treino) sorteia palavras do vocabulário. Tenta recordar cada gesto, compara-o com o vídeo e volta a praticar os mais difíceis.
 
 A conclusão das aulas e os gestos guardados acompanham a conta. As tentativas de uma conversa e a posição dentro de uma prática são temporárias. As aulas temáticas gerais têm sugestões de palavras que podem não aparecer nos vídeos. Nos temas com vídeos individuais, cada palavra tem uma demonstração própria.
