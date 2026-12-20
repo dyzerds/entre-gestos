@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /learners/{uid}/events/{eventId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valid(e) {
+        return e.keys().hasOnly(['id','date','kind','key','t'])
+            && e.id == eventId && eventId.matches('[a-f0-9-]{36}')
+            && e.date is string && e.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            && e.t is int && e.t >= 0 && e.t <= 8640000000000000
+            && ((e.kind in ['study','hit','miss','flag'] && e.key.matches('[A-Z]'))
+            || (e.kind == 'lesson' && e.key in ['alfabeto','nomes','saudacoes','numeros','lingua','familia','semana','meses','escola','transportes','paises']));
+      }
+      allow read: if owner();
+      allow create: if owner() && valid(request.resource.data);
+      allow update: if owner() && request.resource.data == resource.data;
+    }
+  }
+}

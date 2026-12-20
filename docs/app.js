@@ -1,5 +1,7 @@
 import {day,plus,letters,stats,lessons,sequence,profile,encode,decode} from './core.js'
-import {pictures} from './pictures.js'
+import {pictures,details} from './pictures.js'
+import {topics,topicURL} from './topics.js'
+import * as cloud from './cloud.js'
 import {current,profiles,init,choose,record,folderFor,canLink,linkFolder} from './storage.js'
 
 const $=q=>document.querySelector(q)
@@ -11,7 +13,7 @@ const route=(r,t,c='')=>`<a href="#${r}" class="${c}">${t}</a>`
 const external=(href,t)=>`<a class="source" href="${href}" target="_blank" rel="noopener noreferrer">${t} ${icon('external-link')}</a>`
 const meter=(num,max)=>`<progress value="${num}" max="${max}">${num} de ${max}</progress>`
 const summary=()=>stats(current.events)
-const reminder=()=>'<p class="reminder">O teu progresso fica neste navegador. '+btn('profile','Gerir cópias de segurança')+'</p>'
+const reminder=()=>cloud.user?'<p class="reminder sync">'+cloud.status+'</p>':'<p class="reminder">O teu progresso fica neste navegador. '+(cloud.enabled?btn('auth','Entrar para sincronizar'):btn('profile','Gerir cópias de segurança'))+'</p>'
 const nav=[['aprender','book-open','Aprender'],['praticar','dumbbell','Praticar'],['rever','rotate-ccw','Rever'],['progresso','chart-no-axes-column','Progresso']]
 const rtp='https://ensina.rtp.pt/artigo/'
 const alphabetURL=rtp+'dizer-o-abecedario-em-lingua-gestual/'
@@ -22,34 +24,37 @@ const lessonLinks={
   lingua:[rtp+'particularidades-da-lingua-gestual-portuguesa/','Particularidades da LGP · RTP Ensina']
 }
 const notes=[
-  'O indicador aponta para o lado, um pouco para baixo.',
+  'O indicador aponta para o lado. Repara na posição do polegar junto aos outros dedos.',
   'O polegar aponta para cima e os outros dedos ficam fechados.',
   'A mão aberta forma uma curva.',
-  'Repara na seta curva que sobe ao lado da mão.',
+  'A palma fica virada para cima. Na vista de corpo, segue a seta curva.',
   'Os dedos estão dobrados, com as pontas próximas do polegar.',
-  'Observa os dois dedos dobrados à frente dos dedos estendidos.',
-  'Observa a abertura entre os dedos junto ao ombro.',
-  'A mão está de perfil, com os dedos estendidos para cima.',
+  'Observa os dedos dobrados e o dedo que atravessa a palma.',
+  'Observa a posição do polegar em relação aos dedos dobrados.',
+  'Observa o ângulo entre o polegar e os dedos estendidos.',
   'O dedo mínimo está estendido para cima.',
-  'A palma está de frente, com os dedos juntos e o polegar afastado.',
-  'Repara nos dois dedos afastados e na seta curva para baixo.',
+  'Repara nos dedos juntos e no polegar afastado.',
+  'Os dois dedos estão afastados. O tracejado mostra a mudança de posição.',
   'O indicador e o polegar formam um ângulo reto.',
   'Três dedos apontam para baixo.',
   'Dois dedos apontam para baixo.',
   'As pontas dos dedos juntam-se numa forma arredondada.',
   'O pulso dobra-se e os dedos apontam na diagonal para baixo.',
-  'A seta ao lado do polegar indica um movimento para baixo.',
-  'Repara nos dedos cruzados e no polegar afastado.',
-  'Observa a pequena seta circular junto aos dedos.',
+  'O polegar aponta para baixo. Observa o movimento na vista de corpo.',
+  'Repara no dedo dobrado sobre o dedo estendido e no polegar afastado.',
+  'Observa os dedos dobrados e a seta circular na vista de corpo.',
   'O indicador aponta para o lado e o polegar para cima.',
   'Dois dedos juntos apontam para cima.',
   'Dois dedos afastados apontam para cima.',
-  'Três dedos estendidos acompanham a seta para cima.',
-  'Observa os dedos dobrados em frente ao peito.',
+  'Três dedos estendidos acompanham o movimento para cima.',
+  'Observa como os dois dedos se cruzam.',
   'O polegar e o dedo mínimo estão afastados. Repara na seta para baixo.',
   'Segue com os olhos a trajetória desenhada ao lado do indicador.'
 ]
-const picture=(l,quiz=false)=>`<div class="sign"><img src="assets/${pictures[letters.indexOf(l)]}.jpg" alt="${quiz?'Gesto a identificar':('Letra '+l+'. '+notes[letters.indexOf(l)])}"></div>`
+const picture=(l,quiz=false)=>`<div class="detail"><img src="assets/${details[letters.indexOf(l)]}.png" alt="${quiz?'Gesto a identificar':('Letra '+l+'. '+notes[letters.indexOf(l)])}"></div>`
+const bodyView=l=>`<div class="sign"><img src="assets/${pictures[letters.indexOf(l)]}.jpg" alt="Gesto de ${l} em relação ao tronco"></div>`
+const pairs=['MN','UV','AT','CO','IJ','FH','LR','EG','WY','KX']
+let pairIndex=0
 let page, quiz, spell, timer
 function toast(text){
   $('#toast').textContent=text
@@ -57,9 +62,10 @@ function toast(text){
   timer=setTimeout(()=>$('#toast').textContent='',3500)
 }
 function shell(){
-  const active=page==='quiz'?'praticar':nav.some(([n])=>n===page)?page:'aprender'
+  const active=['quiz','pares','leitura'].includes(page)?'praticar':nav.some(([n])=>n===page)?page:'aprender'
   $('nav').innerHTML=nav.map(([r,i,t])=>`<a href="#${r}" ${r===active?'aria-current="page"':''}>${icon(i)}${t}</a>`).join('')
-  $('#profile').innerHTML=`<span class="avatar">${icon('user-round')}</span><span>${esc(current.name)}</span>${icon('chevron-down')}`
+  $('#profile').innerHTML=`<span class="avatar">${icon('user-round')}</span><span>${cloud.user?'A minha conta':cloud.enabled?'Entrar':esc(current.name)}<small class="sync">${cloud.status}</small></span>${icon('chevron-down')}`
+  $('#profile').setAttribute('aria-label',cloud.user?'A minha conta':'Entrar ou gerir perfis')
 }
 function progressPanel(s){
   const first=plus(day(),-(new Date().getDay()+6)%7)
@@ -106,13 +112,15 @@ function study(s,l){
   main.innerHTML=heading('Alfabeto manual')+`<div class="columns study">
     <section class="card learn">
       <div class="line"><h2>Letra ${l}</h2>${btn('flag:'+l,icon('bookmark')+(s.due.includes(l)?'Na revisão':'Rever mais tarde'),'small')}</div>
-      ${picture(l)}<p>${notes[idx]}</p>
+      <div class="views"><button data-do="zoom:${l}" aria-label="Ampliar a mão">${picture(l)}<span>Pormenor · ampliar</span></button>
+      <button data-do="body:${l}" aria-label="Ampliar a referência de corpo">${bodyView(l)}<span>Posição do braço</span></button></div>
+      <p>${notes[idx]}</p>
       <div class="actions">${idx?route('alfabeto/'+letters[idx-1],'Anterior','secondary'):''}
       ${btn('study:'+l,done?'Continuar':icon('check')+'Já estudei','primary')}</div>
     </section>
     <aside><section class="card"><div class="line"><h2>As letras</h2><span>${s.seen.size} / 26</span></div>
     <div class="letters">${letters.map(c=>`<a href="#alfabeto/${c}" class="${s.seen.has(c)?'known':''}" aria-label="Letra ${c}${s.seen.has(c)?', estudada':''}" ${c===l?'aria-current="step"':''}>${c}</a>`).join('')}</div>
-    </section><div class="card"><h2>Vê o movimento</h2><p>As setas indicam a trajetória. Compara o desenho com a aula de Patrícia Carmo antes de imitares o gesto.</p>
+    </section><div class="card"><h2>Vê o movimento</h2><p>Os desenhos vêm de fontes diferentes e podem mostrar perspetivas ou variantes distintas. Confirma a orientação e o movimento na aula de Patrícia Carmo.</p>
     ${external(alphabetURL,'Ver aula na RTP Ensina')}</div></aside></div>`
 }
 function spelling(){
@@ -135,6 +143,30 @@ function steps(){
     <div class="actions">${i?btn('jump:'+(i-1),'Anterior','secondary'):''}
     ${btn('hide',icon(hidden?'eye':'eye-off')+(hidden?'Mostrar':'Ocultar'),'secondary')}
     ${i===list.length-1?btn('finish:nomes','Concluir','primary'):btn('jump:'+(i+1),'Seguinte','primary')}</div>`
+}
+let deck=[]
+function topic(id){
+  const [title,,,,tip,task,words]=topics[id]
+  main.innerHTML=heading(title)+`<div class="columns"><section class="card reading">
+  <h2>Vê e repete</h2><p>${tip}</p>
+  ${external(topicURL(id),'Ver a aula de Patrícia Carmo na RTP Ensina')}
+  <p>${task}</p>
+  <div class="wordlist">${words.split('|').map(w=>`<span>${w}</span>`).join('')}</div>
+  </section><aside><section class="card quick"><h2>Desafio de memória</h2><p>Vê uma palavra de cada vez e tenta fazer o gesto. Repete as que quiseres praticar melhor.</p>
+  ${btn('recall:'+id,'Começar desafio','primary')}</section></aside></div>`
+}
+function recall(id,resume=false){
+  const [title,,,,,,words]=topics[id]
+  const list=words.split('|')
+  if(!resume)deck=shuffled(list)
+  main.innerHTML=heading(title)+`<section class="card focus recall"><div class="line"><strong>Prática de memória</strong><span>${list.length-deck.length} de ${list.length}</span></div>
+  ${meter(list.length-deck.length,list.length)}
+  <p>Como fazes este gesto?</p><h2>${deck[0]}</h2>
+  ${external(topicURL(id),'Comparar com a aula na RTP Ensina')}
+  <p>Avalia a tua tentativa. As palavras a repetir voltam no fim.</p>
+  <div class="actions">${btn('repeat','Quero repetir','secondary')}${btn('remember','Já consigo','primary')}</div>
+  </section>`
+  main.focus()
 }
 function guided(key){
   const title=lessons.find(([id])=>id===key)[1]
@@ -175,8 +207,55 @@ function practice(s){
     <h2>Reconhece a letra</h2><p>Observa cada ilustração e escolhe a letra que lhe corresponde. As letras que falhares voltam a aparecer.</p>
     <div class="actions">${route('quiz',icon('play')+'5 letras','primary')}${route('quiz/10','10 letras','secondary')}${route('quiz/26','Alfabeto completo','secondary')}</div>
     ${s.seen.size?route('quiz/estudadas','Só letras estudadas ('+s.seen.size+')','source'):''}
+    <div class="pairIntro"><h2>Qual é a diferença?</h2><p>Compara dois gestos lado a lado. Depois testa se consegues distinguir as letras.</p>${route('pares','Comparar pares','secondary')}</div>
+    <div class="pairIntro"><h2>Que nome viste?</h2><p>Segue uma sequência de letras e descobre o nome. Controla a velocidade ou avança ao teu ritmo.</p>${route('leitura','Ler nomes','secondary')}</div>
     </section><aside><section class="card"><h2>Soletra um nome</h2><p>Escolhe um nome e tenta reproduzir cada letra de memória.</p>${route('nomes','Soletrar','secondary')}</section>
     ${progressPanel(s)}</aside></div>`
+}
+let readerTimer,position,targetName,speed='1500'
+const sets=['Ana Eva Lia Ivo Rui Leo','Rita Rute Vera Lara Mara Sara Inês Hugo Nuno','Marta Carla Joana Sofia Tiago Pedro Paulo Vasco']
+function readingGame(){
+  clearTimeout(readerTimer)
+  position=-1
+  const group=shuffled(sets)[0].split(' ')
+  targetName=shuffled(group.filter(n=>n!==targetName))[0]
+  main.innerHTML=heading('Que nome viste?','praticar')+`<div class="card focus readingGame">
+   <label>Ritmo <select id="speed"><option value="2400">Lento</option><option value="1500">Normal</option><option value="900">Rápido</option><option value="manual">Letra a letra</option></select></label>
+   <div id="frame"><p>Vê os gestos e escolhe o nome que formam. Podes repetir a sequência.</p></div>
+   <div id="playback" class="actions">${btn('replay',icon('play')+'Começar','primary')}</div>
+   <div id="guesses"></div></div>`
+  $('#speed').value=speed
+  $('#speed').onchange=e=>{speed=e.target.value;if(position>=0&&$('#playback button'))showLetter(0)}
+  main.focus()
+}
+function showLetter(i,manual=false){
+  clearTimeout(readerTimer)
+  position=i
+  const list=sequence(targetName)
+  const ended=i>=list.length
+  const step=manual||speed==='manual'
+  if(ended){
+    $('#frame').innerHTML='<p>Escolhe o nome que acabaste de ver.</p>'
+    $('#playback').innerHTML=btn('replay','Repetir','secondary')
+    $('#guesses').innerHTML='<div class="actions">'+shuffled([targetName,...shuffled(sets.find(s=>s.split(' ').includes(targetName)).split(' ').filter(n=>n!==targetName)).slice(0,2)]).map(n=>btn('guess:'+n,n,'primary')).join('')+'</div>'
+    return
+  }
+  $('#guesses').innerHTML=''
+  $('#frame').innerHTML=picture(list[i].letter,true)+`<p>Letra ${i+1} de ${list.length}</p>`
+  $('#playback').innerHTML=step?btn('step',i===list.length-1?'Responder':'Avançar','secondary'):btn('pause','Pausa','secondary')
+  if(!step){
+    const img=$('#frame img')
+    const schedule=()=>{if(img.isConnected&&$('#playback [data-do="pause"]'))readerTimer=setTimeout(()=>showLetter(i+1),Number(speed))}
+    if(img.complete)schedule()
+    else img.onload=schedule
+  }
+}
+function comparePair(){
+  const pair=pairs[pairIndex]
+  main.innerHTML=heading('Comparar pares','praticar')+`<div class="card focus compare">
+  <div class="sequence">${pairs.map((p,i)=>btn('pair:'+i,p,i===pairIndex?'selected':'')).join('')}</div>
+  <div class="comparison">${[...pair].map(l=>`<div><h2>${l}</h2>${picture(l)}<p>${notes[letters.indexOf(l)]}</p></div>`).join('')}</div>
+  ${btn('pairtest','Testar este par','primary')}</div>`
 }
 function review(s){
   main.innerHTML=`<h1>Rever</h1><div class="columns"><section class="card reading">
@@ -195,7 +274,7 @@ function shuffled(list){
   return arr
 }
 function startQuiz(list,review=false){
-  quiz={list,i:0,hits:0,review,retries:new Set(),initial:list.length}
+  quiz={list,i:0,hits:0,review,initial:list.length}
   question()
 }
 function question(){
@@ -207,7 +286,7 @@ function question(){
       <p>${summary().due.length?'Ainda há letras para rever.':'Já podes descansar ou continuar a praticar.'}</p>
       <div class="actions">${route('rever','Ver revisão','secondary')}${btn('again','Repetir prática','primary')}</div>${reminder()}</section>`
   }else{
-    const options=shuffled([list[i],...shuffled(letters.filter(x=>x!==list[i])).slice(0,3)])
+    const options=page==='pares'?shuffled(list.slice(0,2)):shuffled([list[i],...shuffled(letters.filter(x=>x!==list[i])).slice(0,3)])
     quiz.answered=false
     main.innerHTML=`<section class="card focus challenge"><div class="line">${route(back,icon('chevron-left')+'Sair','back')}
     <span>${i<initial?(i+1)+' de '+initial:'Repetição '+(i-initial+1)+' de '+(list.length-initial)}</span></div>
@@ -235,14 +314,15 @@ function answer(l){
 function progress(s){
   main.innerHTML=`<h1>Progresso</h1><div class="columns"><section class="card">
    <h2>O teu percurso</h2><div class="figures">
-    <span><b>${s.done.size} / 5</b>Aulas concluídas</span>
+    <span><b>${s.done.size} / ${lessons.length}</b>Aulas concluídas</span>
     <span><b>${s.hits} / ${s.total}</b>Respostas certas</span>
     <span><b>${s.days.size}</b>Dias de prática</span></div>
     <p>As letras estudadas estão assinaladas a verde. Seleciona uma letra para abrir a aula.</p>
     <div class="letters">${letters.map(c=>route('alfabeto/'+c,c,s.seen.has(c)?'known':'')).join('')}</div>
-   </section><aside>${progressPanel(s)}<article class="card"><h2>Cópias de segurança</h2><p>Guarda uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.</p>${btn('profile','Gerir progresso','secondary')}</article></aside></div>`
+   </section><aside>${progressPanel(s)}<article class="card"><h2>O teu histórico</h2>${reminder()}${btn('profile','Gerir progresso','secondary')}</article></aside></div>`
 }
 function render(){
+  clearTimeout(readerTimer)
   const [name,arg]=location.hash.slice(1).split('/')
   page=name||'aprender'
   spell=null
@@ -253,11 +333,13 @@ function render(){
     case 'alfabeto':study(s,arg);break
     case 'nomes':spelling();break
     case 'praticar':practice(s);break
+    case 'pares':comparePair();break
+    case 'leitura':readingGame();break
     case 'rever':review(s);break
     case 'progresso':progress(s);break
     case 'quiz':startQuiz(arg==='estudadas'&&s.seen.size?shuffled(s.seen):shuffled(letters).slice(0,arg==='26'?26:arg==='10'?10:5));break
     case 'saudacoes':case 'numeros':case 'lingua':guided(page);break
-    default:home(s)
+    default:if(Object.hasOwn(topics,page))topic(page);else home(s)
   }
   document.title=main.querySelector('h1').innerText.replaceAll('\n',' ')+' · Entre Gestos'
   window.scrollTo(0,0)
@@ -268,9 +350,59 @@ function modal(title,content){
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
+let transfer=null
+function login(mode){
+  const registration=mode==='register',reset=mode==='reset'
+  const title=reset?'Recuperar acesso':registration?'Criar conta':'Entrar'
+  modal(title,`<p>${reset?'Recebe uma ligação por email para alterar a palavra-passe.':'Acede ao teu progresso em qualquer dispositivo.'}</p>
+   <form id="login">
+   <label>Email<input type="email" name="email" autocomplete="email" required></label>
+   ${reset?'':`<label>Palavra-passe<input name="password" type="password" autocomplete="${registration?'new-password':'current-password'}" placeholder="${registration?'Pelo menos 8 caracteres':''}" required minlength="${registration?8:1}"></label>
+   <label class="remember"><input name="keep" type="checkbox"> Manter a sessão neste dispositivo pessoal</label>`}
+   <button class="primary">${reset?'Enviar ligação':title}</button></form>
+   <div class="actions">${mode==='auth'?btn('reset','Esqueci-me da palavra-passe'):''}${btn(mode==='auth'?'register':'auth',mode==='auth'?'Criar conta':'Voltar a entrar')}</div>
+   <p class="hint">O Google Firebase trata do acesso e guarda as atividades da conta, com datas e resultados. Os nomes que soletras ficam no dispositivo. Podes também usar um perfil local.</p>`)
+  const form=$('#login'),msg=$('#message')
+  form.before(msg)
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const {email,password,keep}=form.elements
+    form.querySelector('button').disabled=true
+    msg.textContent='A ligar…'
+    try{
+      await cloud.enter(mode,email.value.trim(),password?.value,keep?.checked)
+      if(reset)msg.textContent='Se existir uma conta para este email, receberás uma ligação. Verifica também o correio indesejado.'
+      else if([...profiles.values()].some(p=>p.events.length))cloudPanel()
+    }catch(err){
+      msg.textContent=({
+        'auth/invalid-email':'Verifica o email.',
+        'auth/network-request-failed':'Sem ligação. Verifica a internet e tenta novamente.',
+        'auth/too-many-requests':'Demasiadas tentativas. Tenta novamente mais tarde.',
+        'auth/weak-password':'Escolhe uma palavra-passe mais longa.',
+        'auth/email-already-in-use':'Tenta entrar ou recuperar o acesso.'
+      })[err.code]||'Não foi possível entrar. Verifica os dados ou recupera o acesso.'
+    }finally{form.querySelector('button').disabled=false}
+  }
+}
+function cloudPanel(){
+  const local=[...profiles.values()].filter(p=>p.events.length)
+  modal('A minha conta',`<p class="email">${esc(cloud.user.email)}</p><p class="sync" role="status">${cloud.status}</p>
+   <div class="actions">${btn('retry','Sincronizar','secondary')}${btn('signout','Terminar sessão','secondary')}</div>
+   ${local.length?`<h3>Já estudaste neste dispositivo?</h3>
+   <p>Adiciona apenas o teu perfil local à conta. A cópia neste navegador mantém-se separada.</p>
+   <div class="profiles">${local.map(p=>btn('combine:'+p.id,esc(p.name)+' · '+p.events.length+' registos '+icon('plus'),'selected')).join('')}</div>`:''}
+   <h3>Cópia de segurança</h3><p>O progresso acompanha a tua conta. Também podes guardar uma cópia privada ou recuperar um ficheiro anterior.</p>
+   <div class="actions">${btn('export','Guardar cópia','primary')}${btn('import','Restaurar','secondary')}</div>
+   <input type="file" id="file" accept=".json,application/json" hidden>`)
+}
+function askImport(p){
+  transfer=p
+  modal('Juntar progresso?',`<p>Vais adicionar as atividades de <strong>${esc(p.name)}</strong> à conta <strong class="email">${esc(cloud.user.email)}</strong>. Os registos repetidos contam uma só vez.</p><p>Esta ação é permanente.</p><div class="actions">${btn('profile','Cancelar','secondary')}${btn('accept','Juntar progresso','primary')}</div>`)
+}
 async function account(){
+  if(cloud.user)return cloudPanel()
   const folder=await folderFor(current.id)?.catch(()=>null)
-  modal('Perfis e progresso',`<p>Usa um perfil por pessoa neste navegador. Qualquer pessoa com acesso ao navegador pode mudar de perfil.</p>
+  modal('Perfis e progresso',`${cloud.enabled?`<p>Continua a aprender em qualquer dispositivo com a tua conta.</p><div class="actions">${btn('auth','Entrar','primary')}${btn('register','Criar conta','secondary')}</div><h3>Perfis locais</h3>`:''}<p>Usa um perfil por pessoa neste navegador. Qualquer pessoa com acesso ao navegador pode mudar de perfil.</p>
    <div class="profiles">${[...profiles.values()].map(p=>btn('switch:'+p.id,icon('user-round')+esc(p.name)+(p.id===current.id?icon('check'):''),p.id===current.id?'selected':'')).join('')}</div>
    <form id="new"><div class="actions"><input placeholder="Novo perfil" aria-label="Nome do novo perfil" required maxlength="32"><button class="secondary">Criar</button></div></form>
    <h3>Cópia de segurança</h3>
@@ -283,6 +415,8 @@ async function account(){
 }
 function sources(){
   modal('Fontes e créditos',`<h3>Alfabeto manual</h3>
+   <p>Pormenores da mão compostos com a fonte educativa LGP 2021, © Sandra Felix Santos, 2021. O traço e a orientação podem variar em relação ao Gestuário.</p>
+   ${external('https://olimpiada.maredeciencia.eco.br/wp-content/uploads/2021/11/Material-Dida%CC%81tico-InclusivoComoFazer-030c1c91.pdf#page=15','Material didático inclusivo · p. 15')}
    <p>Ilustrações do Gestuário da Língua Gestual Portuguesa, do Secretariado Nacional para a Reabilitação e Integração das Pessoas com Deficiências, via Wikimedia Commons. As legendas foram ocultadas na apresentação.</p>
    ${external('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')}
    <div class="letters">${letters.map(c=>external(source+c.toLowerCase()+'.jpg',c)).join('')}</div>
@@ -290,6 +424,7 @@ function sources(){
    <h3>Recursos de aprendizagem</h3>
    ${external(alphabetURL,'Abecedário · RTP Ensina')}
    ${Object.values(lessonLinks).map(l=>external(...l)).join('')}
+   ${Object.keys(topics).map(k=>external(topicURL(k),topics[k][0]+' · RTP Ensina')).join('')}
    ${external('https://www.infopedia.pt/dicionarios/lingua-gestual/adeus','Adeus na Infopédia')}
    ${external('https://dclgp.dcitizens.eu/','Dicionário Contemporâneo da LGP')}
    <h3>Design</h3><p>A ilustração de boas-vindas foi gerada com IA e é apenas decorativa.</p>
@@ -313,6 +448,7 @@ document.addEventListener('change',async e=>{
   try{
     const f=e.target.files[0]
     const p=decode(await f.text())
+    if(cloud.user)return askImport(p)
     if(!profiles.has(p.id)&&[...profiles.values()].some(other=>other.name===p.name)){
       p.name=p.name.slice(0,21)+' · '+p.id.slice(0,6)
     }
@@ -348,6 +484,38 @@ document.addEventListener('click',async e=>{
   if(!action)return
   const [a,k]=action.split(':')
   switch(a){
+    case 'replay':showLetter(0);break
+    case 'step':showLetter(position+1,true);break
+    case 'pause':clearTimeout(readerTimer);$('#playback').innerHTML=btn('step','Avançar','secondary')+btn('replay','Recomeçar','secondary');break
+    case 'guess':{
+      clearTimeout(readerTimer)
+      const correct=k===targetName
+      $('#playback').innerHTML=''
+      $('#guesses').innerHTML=`<p role="status">${correct?'Acertaste!':'O nome era '+targetName+'.'} Confere a sequência.</p>
+        <div class="answerRow">${[...targetName.toUpperCase()].map(l=>`<div>${picture(l)}${l}</div>`).join('')}</div>
+        ${btn('another','Outro nome','primary')}`
+      $('#frame').replaceChildren()
+      break
+    }
+    case 'another':readingGame();break
+    case 'zoom':case 'body':
+      modal('Letra '+k,`<div class="enlarged">${a==='zoom'?picture(k):bodyView(k)}</div><p>${notes[letters.indexOf(k)]}</p>${external(alphabetURL,'Ver o movimento na RTP Ensina')}`)
+      break
+    case 'pair':pairIndex=Number(k);comparePair();break
+    case 'pairtest':startQuiz(shuffled(pairs[pairIndex]));break
+    case 'recall':recall(k);break
+    case 'remember':case 'repeat':{
+      const word=deck.shift()
+      if(a==='repeat')deck.push(word)
+      if(deck.length)recall(page,true)
+      else finish(page)
+      break
+    }
+    case 'auth':case 'register':case 'reset':login(a);break
+    case 'signout':await cloud.leave();break
+    case 'retry':cloud.retry();break
+    case 'combine':askImport(profiles.get(k));break
+    case 'accept':cloud.importEvents(transfer);transfer=null;cloudPanel();break
     case 'profile':await account();break
     case 'close':dialog.close();break
     case 'sources':sources();break
@@ -384,6 +552,21 @@ document.addEventListener('click',async e=>{
 })
 dialog.addEventListener('close',()=>{if(!dialog.open)dialog.replaceChildren()})
 await init()
+window.addEventListener('cloud',e=>{
+  if(e.detail==='account'){
+    dialog.close()
+    transfer=null
+    render()
+  }else if(e.detail==='progress'&&!quiz&&['aprender','progresso','rever'].includes(page)){
+    const y=scrollY
+    if(page==='rever')review(summary())
+    else if(page==='progresso')progress(summary())
+    else home(summary())
+    scrollTo(0,y)
+  }
+  document.querySelectorAll('.sync').forEach(el=>el.textContent=cloud.status)
+})
+try{await cloud.connect()}catch{$('#warning').textContent='Não foi possível iniciar a sincronização. Estás em modo local.'}
 window.addEventListener('hashchange',render)
 render()
 

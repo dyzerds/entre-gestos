@@ -3,6 +3,12 @@ import {profile,encode,decode,merge,uuid,day} from './core.js'
 const prefix='entre-gestos.v1.'
 export const profiles=new Map()
 export let current
+let guest, pushEvent
+export function useAccount(p,saveCloud){
+  if(p&&!pushEvent)guest=current
+  current=p||guest||current
+  pushEvent=saveCloud
+}
 let db, pending=Promise.resolve()
 const warn=msg=>{document.querySelector('#warning').textContent=msg}
 const request=r=>new Promise((resolve,reject)=>{
@@ -48,6 +54,7 @@ export function choose(p){
 }
 export function record(kind,key){
   current.events.push({kind,key,t:Date.now(),date:day(),id:uuid()})
+  if(pushEvent)return pushEvent()
   return save(current.id)
 }
 function save(id){

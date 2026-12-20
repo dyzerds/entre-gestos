@@ -2,12 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {profile,stats,letters,sequence,merge,encode,decode,uuid,plus} from '../docs/core.js'
-import {pictures} from '../docs/pictures.js'
+import {pictures,details} from '../docs/pictures.js'
+import {topics,topicURL} from '../docs/topics.js'
+import {lessons} from '../docs/core.js'
+import {readFileSync} from 'node:fs'
 const event=(kind,key='A',date='2026-12-30')=>({kind,key,date,id:uuid(),t:Date.parse(date)})
 test('Each letter has a unique, local illustration',()=>{
   assert.equal(letters.length,26)
   assert.equal(new Set(pictures).size,26)
+  assert.equal(new Set(details).size,26)
+  for(const name of details)assert(existsSync(new URL('../docs/assets/'+name+'.png',import.meta.url)))
   for(const name of pictures)assert(existsSync(new URL('../docs/assets/'+name+'.jpg',import.meta.url)))
+})
+test('All lessons can be backed up and are declared in cloud permissions',()=>{
+  const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')
+  const p=profile()
+  for(const [key] of lessons){
+    p.events.push(event('lesson',key))
+    assert(rules.includes("'"+key+"'"))
+  }
+  assert.equal(stats(decode(encode(p)).events).done.size,lessons.length)
+  for(const k of Object.keys(topics)){
+    assert.equal(new URL(topicURL(k)).hostname,'ensina.rtp.pt')
+    assert(topics[k][6].split('|').length>=3)
+  }
 })
 test('Keep repeated letters and display accents, flag unsupported characters',()=>{
   const text=sequence('Ana-María João')

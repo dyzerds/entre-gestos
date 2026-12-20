@@ -1,10 +1,12 @@
+import {topicLessons} from './topics.js'
 export const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 export const lessons = [
   ['alfabeto','Alfabeto manual','26 letras','case-upper','blue'],
   ['nomes','Soletrar nomes','Exercício interativo','pencil-line','gold'],
   ['saudacoes','Saudações e despedidas','2 gestos em contexto','hand','mint'],
   ['numeros','Números de 1 a 10','10 números','hash','pink'],
-  ['lingua','Conhecer a LGP','Língua e cultura','messages-square','blue']
+  ['lingua','Conhecer a LGP','Língua e cultura','messages-square','blue'],
+  ...topicLessons
 ]
 export const day = (date=new Date()) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 export function plus(d,n){

@@ -194,4 +194,47 @@ dialog .actions>*{flex:1;white-space:nowrap}
   #toast:not(:empty){width:max-content}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sync{display:block;color:#26664e;font-size:.81rem}
+#profile .sync{font-size:.72rem;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+#login{display:grid;gap:14px;margin:12px 0 18px}
+#login label{display:grid;gap:6px;font-weight:650;font-size:.92rem}
+#login .remember{display:flex;align-items:center;font-weight:500;gap:8px}
+.email{overflow-wrap:anywhere}
+#message{color:#164ac2;font-weight:650}
+button:disabled{opacity:.68;cursor:default}
+.choices button:disabled{opacity:1}
+@media(max-width:700px){#profile .sync{display:none}}
+.wordlist{display:flex;flex-wrap:wrap;gap:8px}
+.wordlist span{padding:7px 13px;background:var(--soft);border-radius:8px;font-weight:650}
+.recall h2{justify-content:center;font-size:clamp(1.7rem,5vw,2.4rem);margin:38px 0}
+.detail{width:min(222px,100%);margin:22px auto;aspect-ratio:1}
+.detail img{width:100%;height:100%;object-fit:contain;display:block}
+.views,.comparison{display:grid;grid-template-columns:1.28fr 1fr;gap:14px;margin:22px auto}
+.views button{min-width:0;flex-direction:column;justify-content:space-between;padding:18px 10px 12px;border-radius:16px;background:#edf4ff;cursor:zoom-in}
+.views button+button{background:#f5f7fb}
+.views button:hover{background:#e2ecff}
+.views .sign{mix-blend-mode:multiply;width:min(199px,100%);margin:auto}
+.views .detail{width:min(216px,95%);margin:auto}
+.views span{font-size:.875rem;color:var(--muted)}
+.enlarged .sign,.enlarged .detail{width:min(400px,100%)}
+.enlarged{width:min(390px,71vw)}
+.comparison{grid-template-columns:repeat(2,minmax(0,1fr));margin:28px auto}
+.comparison h2{justify-content:center}
+.comparison .detail{width:min(180px,90%)}
+.pairIntro{padding-top:24px;border-top:1px solid var(--border);margin-top:24px}
+.compare .sequence{margin-top:0}
+.compare .sequence button{padding:6px}
+.readingGame select{font:inherit;color:var(--ink);border:1px solid var(--border);padding:10px;border-radius:10px;background:white;margin-left:12px}
+#guesses{margin-top:20px}
+.answerRow{display:flex;justify-content:center;gap:8px;margin:12px 0 24px;font-weight:750}
+.answerRow .detail{width:min(14vw,92px);margin:8px 0}
+.readingGame .actions{gap:7px}
+@media(max-width:440px){.answerRow .detail{width:12vw}.readingGame .primary{padding:10px 12px}}
+@media(max-width:600px){
+  .views{gap:7px}
+  .views span{font-size:.74rem}
+  .views button{padding:12px 4px 10px}
+  .comparison p{font-size:.88rem}
+  .detail{width:min(192px,100%)}
+}
 

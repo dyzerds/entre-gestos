@@ -6,3 +6,5 @@ entre-gestos-*.json
 backup*.json
 playwright-report/
 test-results/
+*-debug.log*
+.firebase/
