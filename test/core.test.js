@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {profile,stats,letters,sequence,merge,encode,decode,uuid,plus} from '../docs/core.js'
 import {pictures,details} from '../docs/pictures.js'
-import {topics,topicURL} from '../docs/topics.js'
+import {topics} from '../docs/topics.js'
+import {dictionary,films,groups,findWords} from '../docs/videos.js'
+import {scenes} from '../docs/scenes.js'
 import {lessons} from '../docs/core.js'
 import {readFileSync} from 'node:fs'
 const event=(kind,key='A',date='2026-12-30')=>({kind,key,date,id:uuid(),t:Date.parse(date)})
@@ -23,9 +25,46 @@ test('All lessons can be backed up and are declared in cloud permissions',()=>{
   }
   assert.equal(stats(decode(encode(p)).events).done.size,lessons.length)
   for(const k of Object.keys(topics)){
-    assert.equal(new URL(topicURL(k)).hostname,'ensina.rtp.pt')
+    assert(groups[k]||films[k])
     assert(topics[k][6].split('|').length>=3)
   }
+})
+test('Video lessons, vocabulary and conversation turns have consistent sources',()=>{
+  const ids=dictionary.map(w=>w.id)
+  assert.equal(new Set(dictionary.map(w=>w.word)).size,90)
+  assert.deepEqual(findWords(' MACA ').map(w=>w.word),['Maçã'])
+  assert.deepEqual(findWords('mae').map(w=>w.word),['Mãe'])
+  for(const [key] of lessons)assert(groups[key]||films[key]||scenes[key])
+  for(const [id,,title] of Object.values(films).flat()){
+    ids.push(id)
+    assert(title)
+  }
+  for(const [,,topic,turns] of Object.values(scenes)){
+    assert(topics[topic])
+    assert(turns.length>=3)
+    for(const [id,question,task,...choices] of turns){
+      ids.push(id)
+      assert(question&&task)
+      assert.equal(choices.length,3)
+      assert.equal(new Set(choices).size,3)
+    }
+  }
+  assert.equal(new Set(ids).size,ids.length)
+  ids.forEach(id=>assert.match(id,/^[\w-]{11}$/))
+})
+test('Saved signs survive backup and removal wins over an older device copy',()=>{
+  const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')
+  const a=profile()
+  for(const {id} of dictionary){
+    a.events.push(event('save',id))
+    assert(rules.includes("'"+id+"'"))
+  }
+  const b=decode(encode(a)),id=dictionary[0].id
+  assert.equal(stats(b.events).saved.size,dictionary.length)
+  b.events.push(event('unsave',id,'2026-12-31'))
+  assert(!stats(merge(decode(encode(b)),a).events).saved.has(id))
+  b.events.push(event('save','other'))
+  assert.throws(()=>decode(encode(b)))
 })
 test('Keep repeated letters and display accents, flag unsupported characters',()=>{
   const text=sequence('Ana-María João')

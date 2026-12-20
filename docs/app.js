@@ -1,6 +1,8 @@
 import {day,plus,letters,stats,lessons,sequence,profile,encode,decode} from './core.js'
 import {pictures,details} from './pictures.js'
-import {topics,topicURL} from './topics.js'
+import {topics} from './topics.js'
+import {dictionary,clipsById,findWords,films,groups,redes,wordVideos} from './videos.js'
+import {scenes,sceneLessons} from './scenes.js'
 import * as cloud from './cloud.js'
 import {current,profiles,init,choose,record,folderFor,canLink,linkFolder} from './storage.js'
 
@@ -15,14 +17,9 @@ const meter=(num,max)=>`<progress value="${num}" max="${max}">${num} de ${max}</
 const summary=()=>stats(current.events)
 const reminder=()=>cloud.user?'<p class="reminder sync">'+cloud.status+'</p>':'<p class="reminder">O teu progresso fica neste navegador. '+(cloud.enabled?btn('auth','Entrar para sincronizar'):btn('profile','Gerir cópias de segurança'))+'</p>'
 const nav=[['aprender','book-open','Aprender'],['praticar','dumbbell','Praticar'],['rever','rotate-ccw','Rever'],['progresso','chart-no-axes-column','Progresso']]
-const rtp='https://ensina.rtp.pt/artigo/'
-const alphabetURL=rtp+'dizer-o-abecedario-em-lingua-gestual/'
+const alphabetURL='https://ensina.rtp.pt/'
 const source='https://commons.wikimedia.org/wiki/File:LGP_'
-const lessonLinks={
-  saudacoes:['https://www.infopedia.pt/dicionarios/lingua-gestual/Ol%C3%A1','Olá na Infopédia'],
-  numeros:[rtp+'a-licao-dos-numeros-em-lingua-gestual/','A lição dos números · RTP Ensina'],
-  lingua:[rtp+'particularidades-da-lingua-gestual-portuguesa/','Particularidades da LGP · RTP Ensina']
-}
+const greeting='https://www.infopedia.pt/dicionarios/lingua-gestual/Ol%C3%A1'
 const notes=[
   'O indicador aponta para o lado. Repara na posição do polegar junto aos outros dedos.',
   'O polegar aponta para cima e os outros dedos ficam fechados.',
@@ -62,7 +59,7 @@ function toast(text){
   timer=setTimeout(()=>$('#toast').textContent='',3500)
 }
 function shell(){
-  const active=['quiz','pares','leitura'].includes(page)?'praticar':nav.some(([n])=>n===page)?page:'aprender'
+  const active=['quiz','pares','leitura','conversas','papel','treino',...Object.keys(scenes)].includes(page)?'praticar':nav.some(([n])=>n===page)?page:'aprender'
   $('nav').innerHTML=nav.map(([r,i,t])=>`<a href="#${r}" ${r===active?'aria-current="page"':''}>${icon(i)}${t}</a>`).join('')
   $('#profile').innerHTML=`<span class="avatar">${icon('user-round')}</span><span>${cloud.user?'A minha conta':cloud.enabled?'Entrar':esc(current.name)}<small class="sync">${cloud.status}</small></span>${icon('chevron-down')}`
   $('#profile').setAttribute('aria-label',cloud.user?'A minha conta':'Entrar ou gerir perfis')
@@ -80,6 +77,13 @@ function progressPanel(s){
     <div class="week">${week}</div>
     ${page==='progresso'?'':route('progresso','Ver progresso '+icon('chevron-right'),'more')}</article>`
 }
+function gateways(s){
+  const completed=sceneLessons.filter(([id])=>s.done.has(id)).length
+  return `<div class="gateways">
+    ${route('conversas',`<span class="tile mint">${icon('messages-square')}</span><span>Conversas em LGP<small>${completed} de ${sceneLessons.length} cenários</small></span>${icon('chevron-right')}`,'lesson')}
+    ${route('vocabulario',`<span class="tile gold">${icon('library')}</span><span>Vocabulário<small>${dictionary.length} gestos em vídeo</small></span>${icon('chevron-right')}`,'lesson')}
+  </div>`
+}
 function home(s){
   const next=lessons.find(([key])=>!s.done.has(key))
   const list=lessons.map(([key,title,desc,i,color],n)=>{
@@ -91,12 +95,14 @@ function home(s){
   }).join('')
   main.innerHTML=`<section class="hero">
     <div><h1>Aprende Língua<br>Gestual Portuguesa</h1>
-    <p>Explora os gestos e pratica ao teu ritmo.</p>
+    <p>Vê os gestos, pratica e participa em conversas.</p>
     ${route(next?.[0]||'praticar',icon('play')+(next?(s.seen.size||s.done.size?'Continuar a aprender':'Começar a aprender'):'Praticar agora'),'primary')}</div>
     <img alt="" src="assets/welcome.png" fetchpriority="high"></section>
+    ${gateways(s)}
     <div class="columns"><section class="path">
       <div class="line"><h2>Percurso de aprendizagem</h2><span>${s.done.size} de ${lessons.length} aulas</span></div>
-      <div class="lessons">${list}</div>
+      <div class="filters" aria-label="Filtrar aulas">${['Todas','Iniciação','Temas','Conversas','Por concluir'].map((t,i)=>`<button data-do="filter:${i}" aria-pressed="${i===0}">${t}</button>`).join('')}</div>
+      <div class="lessons">${list}</div><p id="empty" hidden>Já concluíste todas as aulas!</p>
     </section>
     <aside>${progressPanel(s)}
       <article class="card quick"><h2>${icon('zap')} Prática rápida</h2>
@@ -120,15 +126,14 @@ function study(s,l){
     </section>
     <aside><section class="card"><div class="line"><h2>As letras</h2><span>${s.seen.size} / 26</span></div>
     <div class="letters">${letters.map(c=>`<a href="#alfabeto/${c}" class="${s.seen.has(c)?'known':''}" aria-label="Letra ${c}${s.seen.has(c)?', estudada':''}" ${c===l?'aria-current="step"':''}>${c}</a>`).join('')}</div>
-    </section><div class="card"><h2>Vê o movimento</h2><p>Os desenhos vêm de fontes diferentes e podem mostrar perspetivas ou variantes distintas. Confirma a orientação e o movimento na aula de Patrícia Carmo.</p>
-    ${external(alphabetURL,'Ver aula na RTP Ensina')}</div></aside></div>`
+    </section><div class="card"><h2>Vê o movimento</h2>${filmList('alfabeto')}<p class="hint">As fontes podem mostrar perspetivas ou variantes diferentes. Compara a orientação e o movimento.</p></div></aside></div>`
 }
 function spelling(){
   main.innerHTML=heading('Soletrar nomes')+`<section class="card focus">
     <form id="spelling"><label for="name">Que nome queres soletrar?</label>
     <div class="actions"><input id="name" value="Ana" maxlength="40" autocomplete="off" required><button class="primary">Soletrar</button></div></form>
     <div id="steps"></div><p class="hint">Este exercício mostra as letras do nome. Não atribui um nome gestual. O texto fica apenas nesta página.</p>
-    ${external(alphabetURL,'Ver o alfabeto em movimento na RTP Ensina')}</section>`
+    ${filmList('nomes')}</section>`
   spell={list:sequence('Ana'),i:0}
   steps()
 }
@@ -144,28 +149,130 @@ function steps(){
     ${btn('hide',icon(hidden?'eye':'eye-off')+(hidden?'Mostrar':'Ocultar'),'secondary')}
     ${i===list.length-1?btn('finish:nomes','Concluir','primary'):btn('jump:'+(i+1),'Seguinte','primary')}</div>`
 }
-let deck=[]
+let looping=false
+function saveLabel(id){
+  return icon('bookmark')+(summary().saved.has(id)?'Guardado':'Guardar')
+}
+function player([id,channel,title],short=false){
+  const loop=short&&looping?'&amp;loop=1&amp;playlist='+id:''
+  return `<div class="player">
+    <iframe src="https://www.youtube-nocookie.com/embed/${id}?playsinline=1&amp;rel=0${loop}"
+      referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="LGP · ${title} · ${channel}"></iframe>
+    <div class="tools">${external('https://www.youtube.com/watch?v='+id,channel+' · YouTube')}
+      ${short?`<button data-do="loop" aria-pressed="${looping}">${icon('rotate-ccw')} Em ciclo</button>`:''}
+      ${clipsById.has(id)?`<button data-do="save:${id}" aria-pressed="${summary().saved.has(id)}">${saveLabel(id)}</button>`:''}
+    </div></div>`
+}
+function filmList(id,index=0){
+  const list=films[id]
+  return `<div class="films">${list.length<2?'':`<div class="filters">${list.map((f,i)=>`<button data-do="film:${i}" aria-pressed="${index===i}">${f[2]}</button>`).join('')}</div>`}
+    ${player(list[index])}</div>`
+}
+function wordPlayer(id){
+  const {word}=clipsById.get(id)
+  return `<h2 tabindex="-1">${word}</h2>${player([id,redes,word],true)}`
+}
+function wordButton(id,active){
+  return `<button data-do="word:${id}" aria-pressed="${id===active}">${clipsById.get(id).word}</button>`
+}
+function library(arg){
+  const chosen=clipsById.get(arg)
+  main.innerHTML=heading('Vocabulário')+`<div class="columns library">
+    <section class="card catalog"><label for="search">Procurar um gesto</label>
+    <input id="search" type="search" placeholder="Ex. mãe, pão, onde…" autocomplete="off">
+    <select id="theme" aria-label="Filtrar por tema"><option value="">Todos os temas</option><option value="guardados">Guardados</option>
+    ${Object.entries(groups).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join('')}</select>
+    <p id="count" role="status"></p><div id="results" class="filters"></div></section>
+    <section class="card viewer"><div id="clip"></div>
+    <div class="line" id="wordNav"></div></section></div>`
+  if(arg==='guardados')$('#theme').value=arg
+  $('#search').oninput=()=>search()
+  $('#theme').onchange=()=>search()
+  search(chosen?.id)
+}
+let matches=[]
+function search(preferred){
+  const filter=$('#theme').value, saved=summary().saved
+  matches=findWords($('#search').value).filter(w=>filter==='guardados'?saved.has(w.id):!filter||filter===w.topic)
+  const active=matches.find(w=>w.id===preferred)?.id||matches[0]?.id
+  $('#count').textContent=matches.length===1?'1 gesto':matches.length+' gestos'
+  $('#results').innerHTML=matches.map(w=>wordButton(w.id,active)).join('')
+  if(!active){
+    $('#clip').innerHTML=filter==='guardados'&&!saved.size?'<p>Usa Guardar por baixo de um vídeo para o veres aqui.</p>':'<p>Não encontrámos esse gesto. Experimenta outra palavra ou outro tema.</p>'
+    $('#wordNav').replaceChildren()
+  }else selectWord(active,false)
+}
+function selectWord(id,focus=true){
+  const clip=$('#clip')
+  if(clip.dataset.id!==id||!clip.querySelector('iframe')){
+    clip.innerHTML=wordPlayer(id)
+    clip.dataset.id=id
+  }
+  for(const b of main.querySelectorAll('[data-do^="word:"]'))b.setAttribute('aria-pressed',b.dataset.do==='word:'+id)
+  if(page==='vocabulario'){
+    const index=matches.findIndex(w=>w.id===id), topic=clipsById.get(id).topic
+    $('#wordNav').innerHTML=route(topic,topics[topic][0],'source')+
+      btn('copy:'+id,'Copiar ligação','small')+
+      (matches.length>1?btn('word:'+matches[(index+1)%matches.length].id,'Seguinte '+icon('chevron-right'),'small'):'')
+  }
+  if(focus){
+    clip.querySelector('h2').focus({preventScroll:true})
+    clip.scrollIntoView({block:'nearest'})
+  }
+}
+let deck=[], session
 function topic(id){
   const [title,,,,tip,task,words]=topics[id]
+  const ids=groups[id]&&Object.values(groups[id][5])
   main.innerHTML=heading(title)+`<div class="columns"><section class="card reading">
-  <h2>Vê e repete</h2><p>${tip}</p>
-  ${external(topicURL(id),'Ver a aula de Patrícia Carmo na RTP Ensina')}
-  <p>${task}</p>
-  <div class="wordlist">${words.split('|').map(w=>`<span>${w}</span>`).join('')}</div>
-  </section><aside><section class="card quick"><h2>Desafio de memória</h2><p>Vê uma palavra de cada vez e tenta fazer o gesto. Repete as que quiseres praticar melhor.</p>
+  ${ids?`<div id="clip">${wordPlayer(ids[0])}</div>
+    <div class="filters wordlist">${ids.map(k=>wordButton(k,ids[0])).join('')}</div>`:
+    `<h2>Vê e repete</h2>${filmList(id)}
+    <p class="hint">Palavras para praticar. Os vídeos apresentam o tema e podem não incluir todas as palavras.</p>
+    <div class="wordlist">${words.split('|').map(w=>`<span>${w}</span>`).join('')}</div>`}
+  <p>${tip}</p>
+  ${ids&&films[id]?`<details><summary>Ver também a aula sobre o tema</summary>${filmList(id)}</details>`:''}
+  </section><aside><section class="card quick"><h2>Desafio de memória</h2><p>${task}</p>
   ${btn('recall:'+id,'Começar desafio','primary')}</section></aside></div>`
 }
-function recall(id,resume=false){
+function recall(id){
   const [title,,,,,,words]=topics[id]
-  const list=words.split('|')
-  if(!resume)deck=shuffled(list)
-  main.innerHTML=heading(title)+`<section class="card focus recall"><div class="line"><strong>Prática de memória</strong><span>${list.length-deck.length} de ${list.length}</span></div>
-  ${meter(list.length-deck.length,list.length)}
-  <p>Como fazes este gesto?</p><h2>${deck[0]}</h2>
-  ${external(topicURL(id),'Comparar com a aula na RTP Ensina')}
+  beginDeck(title,shuffled(words.split('|')).map(word=>[word,wordVideos.get(word)]),id)
+}
+function rolePlay(id){
+  const [title,,,turns]=scenes[id]
+  beginDeck(title,turns.map(([video,question])=>[question,video]),null,id)
+}
+function mix(saved){
+  const pool=saved?[...summary().saved].map(id=>clipsById.get(id)):dictionary
+  if(!pool.length)return review(summary())
+  beginDeck(saved?'Gestos guardados':'Cinco gestos surpresa',shuffled(pool).slice(0,saved?pool.length:5).map(w=>[w.word,w.id]))
+}
+function beginDeck(title,items,lesson,role){
+  session={title,total:items.length,lesson,role,retries:0}
+  deck=items
+  showCard()
+}
+function showCard(){
+  const {title,total,lesson,role}=session
+  const [prompt,video]=deck[0]
+  main.innerHTML=heading(title,lesson?'aprender':'praticar')+`<section class="card focus recall"><div class="line"><strong>${role?'Troca de papéis':'Prática de memória'}</strong><span>${total-deck.length} de ${total}</span></div>
+  ${meter(total-deck.length,total)}
+  <p>${role?'É a tua vez de iniciar a conversa. Tenta comunicar esta ideia em LGP e compara com o vídeo.':'Como fazes este gesto?'}</p><h2>${prompt}</h2>
+  <div id="reveal">${btn('reveal',icon('play')+(role?'Comparar com o vídeo':video?'Conferir gesto':'Rever vídeo do tema'),'secondary')}</div>
   <p>Avalia a tua tentativa. As palavras a repetir voltam no fim.</p>
   <div class="actions">${btn('repeat','Quero repetir','secondary')}${btn('remember','Já consigo','primary')}</div>
   </section>`
+  main.focus()
+}
+function endDeck(){
+  const {lesson,role,total,retries}=session
+  if(lesson)return finish(lesson)
+  main.innerHTML=`<section class="card focus result">${icon('award')}<h1>Prática concluída</h1>
+    <p>${total} ${role?'intervenções':total===1?'gesto':'gestos'} · ${retries} ${retries===1?'repetição':'repetições'}</p>
+    <p>Esta prática é de autoavaliação. Podes guardar gestos para rever mais tarde.</p>
+    <div class="actions">${route(role?'conversas':'praticar',role?'Todas as conversas':'Praticar','secondary')}
+    ${route(role||'treino',role?'Responder em conversa':'Cinco gestos surpresa','primary')}</div></section>`
   main.focus()
 }
 function guided(key){
@@ -176,7 +283,7 @@ function guided(key){
       'Imagina que acabaste de encontrar um amigo. Experimenta cumprimentá-lo.',
       'Agora imagina o fim do encontro. Repete a despedida e compara com o exemplo.'
     ]],
-    numeros:['Na aula de Patrícia Carmo, observa como se formam os números. Faz uma pausa depois de cada grupo e tenta repeti-lo de memória.',[
+    numeros:['Observa como se formam os números. Faz uma pausa depois de cada grupo e tenta repeti-lo de memória.',[
       'Vê e repete os números de 1 a 5.',
       'Faz o mesmo com os números de 6 a 10.',
       'Sem olhar para o vídeo, tenta fazer 3, 7 e 10. Volta atrás para comparar.'
@@ -188,25 +295,77 @@ function guided(key){
     ]]
   }[key]
   main.innerHTML=heading(title)+`<section class="card focus reading"><h2>Prática guiada</h2>
-    <p>${intro}</p>${external(...lessonLinks[key])}
-    ${key==='saudacoes'?external('https://www.infopedia.pt/dicionarios/lingua-gestual/adeus','Adeus na Infopédia'):''}
-    <p>Abre o recurso num novo separador. Depois de cada exercício, assinala o que já fizeste.</p>
+    <p>${intro}</p>${filmList(key)}
+    ${key==='saudacoes'?external(greeting,'Olá na Infopédia')+external('https://www.infopedia.pt/dicionarios/lingua-gestual/adeus','Adeus na Infopédia'):''}
+    <p>Depois de cada exercício, assinala o que já fizeste.</p>
     <form id="tasks">${tasks.map(t=>`<label><input type="checkbox" required>${t}</label>`).join('')}
     <button class="primary">Concluir aula</button></form></section>`
 }
+let scene
+function conversations(s){
+  main.innerHTML=heading('Conversas em LGP','praticar')+`<p>Vê as perguntas e os recados em LGP. Escolhe uma resposta em português e experimenta responder em gestos. Usa personagens fictícias.</p>
+    <div class="scenes">${sceneLessons.map(([id,title,desc],i)=>route(id,`<div class="line"><small>Cenário 0${i+1} · ${desc}</small>${icon(s.done.has(id)?'circle-check':'messages-square')}</div>
+    <h2>${title}</h2><p>${scenes[id][1]}</p><strong>${s.done.has(id)?'Repetir':'Começar'} ${icon('chevron-right')}</strong>`,'card')).join('')}</div>`
+}
+function startScene(id){
+  scene={index:0,correct:0,again:[]}
+  turn(id)
+}
+function turn(id){
+  const [title,context,,turns]=scenes[id], {index}=scene
+  const [video,,, ...options]=turns[index]
+  scene.tried=false
+  scene.answered=false
+  main.innerHTML=`<div class="heading">${route('conversas',icon('chevron-left')+'Conversas','back')}<h1>${title}</h1></div>
+    <div class="columns scenario"><section class="card">
+    <div class="line"><strong>Vê e responde</strong><span>${index+1} de ${turns.length}</span></div>
+    ${player([video,redes,'Intervenção '+(index+1)],true)}
+    <p class="hint">${context}</p>${route('papel/'+id,'Trocar de papel · iniciar a conversa','source')}</section>
+    <section class="card"><h2>O que respondes?</h2>
+    <div class="replies">${shuffled(options).map(opt=>btn('reply:'+options.indexOf(opt),opt)).join('')}</div>
+    <div id="response" role="status"></div>
+    <details><summary>Ver em português</summary><p>${turns[index][1]}</p></details></section></div>`
+  main.focus()
+}
+function reply(option,button){
+  if(scene.answered)return
+  const [, , ,turns]=scenes[page], [,question,task]=turns[scene.index]
+  if(option!=='0'){
+    if(!scene.tried)scene.again.push(question)
+    scene.tried=true
+    button.disabled=true
+    button.className='wrong'
+    $('#response').innerHTML=`<p>Tenta de novo. Que resposta faz sentido para «${question}»?</p>`
+    $('.replies button:enabled').focus()
+    return
+  }
+  scene.answered=true
+  if(!scene.tried)scene.correct++
+  for(const b of main.querySelectorAll('.replies button'))b.disabled=true
+  button.className='right'
+  $('#response').innerHTML=`<p><strong>Boa resposta!</strong> «${question}»</p><h3>Agora em LGP</h3><p>${task}</p>
+    ${btn('advance',scene.index===turns.length-1?'Concluir conversa':'Continuar','primary')}`
+  $('#response button').focus()
+}
 function finish(key){
   record('lesson',key)
-  const next=lessons.find(([id])=>!summary().done.has(id))
+  const context=scenes[key]
+  const next=(context?sceneLessons:lessons).find(([id])=>!summary().done.has(id))
   main.innerHTML=`<section class="card focus result">${icon('trophy')}<h1>Aula concluída!</h1>
    <p>${lessons.find(([id])=>id===key)[1]}</p>
+   ${context?`<p>Escolheste a resposta certa à primeira em ${scene.correct} de ${context[3].length} situações. A prática em gestos é de autoavaliação.</p>
+    ${scene.again.length?`<details><summary>Para repetir · ${scene.again.length}</summary>${scene.again.map(q=>`<p>${q}</p>`).join('')}</details>`:''}
+    <div class="actions">${route('papel/'+key,'Trocar de papel','small')}${route(key,'Repetir conversa','small')}${route(context[2],'Treinar · '+topics[context[2]][0],'small')}${route('conversas','Todas as conversas','small')}</div>`:''}
    <div class="actions">${route('aprender','Voltar às aulas','secondary')}${next?route(next[0],'Seguinte · '+next[1],'primary'):route('praticar','Praticar','primary')}</div>${reminder()}</section>`
   main.focus()
 }
 function practice(s){
-  main.innerHTML=`<h1>Praticar</h1><div class="columns"><section class="card reading">
-    <h2>Reconhece a letra</h2><p>Observa cada ilustração e escolhe a letra que lhe corresponde. As letras que falhares voltam a aparecer.</p>
+  main.innerHTML=`<h1>Praticar</h1>${gateways(s)}<div class="columns"><section class="card reading">
+    <h2>Cinco gestos surpresa</h2><p>Recebe cinco palavras ao acaso. Tenta fazer cada gesto de memória e compara com o vídeo.</p>
+    <div class="actions">${route('treino',icon('play')+'Sortear gestos','primary')}${s.saved.size?route('treino/guardados','Treinar guardados','secondary'):''}</div>
+    <div class="pairIntro"><h2>Reconhece a letra</h2><p>Observa cada ilustração e escolhe a letra que lhe corresponde. As letras que falhares voltam a aparecer.</p>
     <div class="actions">${route('quiz',icon('play')+'5 letras','primary')}${route('quiz/10','10 letras','secondary')}${route('quiz/26','Alfabeto completo','secondary')}</div>
-    ${s.seen.size?route('quiz/estudadas','Só letras estudadas ('+s.seen.size+')','source'):''}
+    ${s.seen.size?route('quiz/estudadas','Só letras estudadas ('+s.seen.size+')','source'):''}</div>
     <div class="pairIntro"><h2>Qual é a diferença?</h2><p>Compara dois gestos lado a lado. Depois testa se consegues distinguir as letras.</p>${route('pares','Comparar pares','secondary')}</div>
     <div class="pairIntro"><h2>Que nome viste?</h2><p>Segue uma sequência de letras e descobre o nome. Controla a velocidade ou avança ao teu ritmo.</p>${route('leitura','Ler nomes','secondary')}</div>
     </section><aside><section class="card"><h2>Soletra um nome</h2><p>Escolhe um nome e tenta reproduzir cada letra de memória.</p>${route('nomes','Soletrar','secondary')}</section>
@@ -263,7 +422,8 @@ function review(s){
     <p>As letras que marcaste ou falhaste aparecem aqui. Quando acertas, a próxima revisão fica marcada para daqui a um, três ou sete dias.</p>
     ${s.due.length?btn('review','Começar revisão','primary'):route('praticar','Fazer uma prática','primary')}
     ${s.next?`<p>Próxima revisão agendada para ${s.next.split('-').reverse().join('/')}.</p>`:''}</section>
-    <aside>${progressPanel(s)}</aside></div>`
+    <aside><section class="card"><h2>Gestos guardados</h2><p>${s.saved.size?'Pratica os gestos que guardaste nos vídeos.':'Guarda os teus gestos favoritos no vocabulário para os reveres aqui.'}</p>
+    ${s.saved.size?route('treino/guardados','Treinar guardados','primary')+route('vocabulario/guardados','Ver guardados ('+s.saved.size+')','source'):route('vocabulario','Abrir vocabulário','secondary')}</section>${progressPanel(s)}</aside></div>`
 }
 function shuffled(list){
   const arr=[...list]
@@ -315,7 +475,7 @@ function progress(s){
   main.innerHTML=`<h1>Progresso</h1><div class="columns"><section class="card">
    <h2>O teu percurso</h2><div class="figures">
     <span><b>${s.done.size} / ${lessons.length}</b>Aulas concluídas</span>
-    <span><b>${s.hits} / ${s.total}</b>Respostas certas</span>
+    <span><b>${s.hits} / ${s.total}</b>Acertos nas letras</span>
     <span><b>${s.days.size}</b>Dias de prática</span></div>
     <p>As letras estudadas estão assinaladas a verde. Seleciona uma letra para abrir a aula.</p>
     <div class="letters">${letters.map(c=>route('alfabeto/'+c,c,s.seen.has(c)?'known':'')).join('')}</div>
@@ -339,7 +499,14 @@ function render(){
     case 'progresso':progress(s);break
     case 'quiz':startQuiz(arg==='estudadas'&&s.seen.size?shuffled(s.seen):shuffled(letters).slice(0,arg==='26'?26:arg==='10'?10:5));break
     case 'saudacoes':case 'numeros':case 'lingua':guided(page);break
-    default:if(Object.hasOwn(topics,page))topic(page);else home(s)
+    case 'vocabulario':library(arg);break
+    case 'conversas':conversations(s);break
+    case 'papel':if(Object.hasOwn(scenes,arg))rolePlay(arg);else conversations(s);break
+    case 'treino':mix(arg==='guardados');break
+    default:
+      if(Object.hasOwn(topics,page))topic(page)
+      else if(Object.hasOwn(scenes,page))startScene(page)
+      else home(s)
   }
   document.title=main.querySelector('h1').innerText.replaceAll('\n',' ')+' · Entre Gestos'
   window.scrollTo(0,0)
@@ -422,9 +589,12 @@ function sources(){
    <div class="letters">${letters.map(c=>external(source+c.toLowerCase()+'.jpg',c)).join('')}</div>
    <p>Os desenhos ajudam a reconhecer as letras. Para aprenderes o movimento, consulta as demonstrações e pratica com um docente de LGP. Os exercícios ainda não foram validados por um docente surdo de LGP.</p>
    <h3>Recursos de aprendizagem</h3>
-   ${external(alphabetURL,'Abecedário · RTP Ensina')}
-   ${Object.values(lessonLinks).map(l=>external(...l)).join('')}
-   ${Object.keys(topics).map(k=>external(topicURL(k),topics[k][0]+' · RTP Ensina')).join('')}
+   <p>Os vídeos são apresentados pelo YouTube no modo de privacidade melhorada. Abrir uma aula com vídeo estabelece ligação ao YouTube. Os vídeos pertencem aos respetivos autores. Os cenários e as opções de resposta são exercícios do Entre Gestos.</p>
+   ${external('https://projetoredes.org/?page_id=384','Projeto REDES · Aprender LGP')}
+   ${external('https://projetoredes.org/?page_id=7026','Projeto REDES · Frequência Bilingue Precoce')}
+   ${external('https://www.youtube.com/@ouver-tecrescer8565','OuVer-te Crescer')}
+   ${external(alphabetURL,'RTP Ensina')}
+   ${external(greeting,'Olá na Infopédia')}
    ${external('https://www.infopedia.pt/dicionarios/lingua-gestual/adeus','Adeus na Infopédia')}
    ${external('https://dclgp.dcitizens.eu/','Dicionário Contemporâneo da LGP')}
    <h3>Design</h3><p>A ilustração de boas-vindas foi gerada com IA e é apenas decorativa.</p>
@@ -480,10 +650,74 @@ document.addEventListener('click',async e=>{
     render()
     return
   }
-  const action=e.target.closest('[data-do]')?.dataset.do
+  const control=e.target.closest('[data-do]')
+  const action=control?.dataset.do
   if(!action)return
   const [a,k]=action.split(':')
   switch(a){
+    case 'filter':{
+      const done=summary().done
+      main.querySelectorAll('.filters button').forEach(b=>b.setAttribute('aria-pressed',b===control))
+      main.querySelectorAll('.lessons a').forEach((el,i)=>{
+        const key=lessons[i][0]
+        el.hidden=![true,!topics[key]&&!scenes[key],!!topics[key],!!scenes[key],!done.has(key)][k]
+      })
+      $('#empty').hidden=!!$('.lessons a:not([hidden])')
+      break
+    }
+    case 'word':selectWord(k);break
+    case 'copy':{
+      const link=new URL('#vocabulario/'+k,location.href).href
+      try{
+        await navigator.clipboard.writeText(link)
+        toast('Ligação copiada para '+clipsById.get(k).word+'.')
+      }catch{
+        modal('Partilhar gesto',`<input aria-label="Ligação" readonly value="${esc(link)}">`)
+        $('dialog input').select()
+      }
+      break
+    }
+    case 'film':{
+      control.closest('.films').outerHTML=filmList(page,Number(k))
+      $('.films [aria-pressed="true"]').focus()
+      break
+    }
+    case 'loop':{
+      looping=!looping
+      control.setAttribute('aria-pressed',looping)
+      const frame=control.closest('.player').querySelector('iframe')
+      const url=new URL(frame.src)
+      if(looping){
+        url.searchParams.set('loop','1')
+        url.searchParams.set('playlist',url.pathname.split('/').pop())
+      }else{
+        url.searchParams.delete('loop')
+        url.searchParams.delete('playlist')
+      }
+      frame.src=url.href
+      toast((looping?'Ciclo ativado.':'Ciclo desligado.')+' Carrega em reproduzir no vídeo.')
+      break
+    }
+    case 'save':{
+      const saved=summary().saved.has(k)
+      record(saved?'unsave':'save',k)
+      control.innerHTML=saveLabel(k)
+      control.setAttribute('aria-pressed',!saved)
+      if($('#theme')?.value==='guardados')search()
+      toast(saved?'Gesto removido dos guardados.':'Gesto guardado em Rever.')
+      break
+    }
+    case 'reveal':{
+      const [text,id]=deck[0]
+      $('#reveal').innerHTML=id?player([id,redes,text],true):filmList(page)
+      $('#reveal iframe').focus()
+      break
+    }
+    case 'reply':reply(k,control);break
+    case 'advance':
+      if(scene.answered&&++scene.index<scenes[page][3].length)turn(page)
+      else if(scene.answered)finish(page)
+      break
     case 'replay':showLetter(0);break
     case 'step':showLetter(position+1,true);break
     case 'pause':clearTimeout(readerTimer);$('#playback').innerHTML=btn('step','Avançar','secondary')+btn('replay','Recomeçar','secondary');break
@@ -499,16 +733,16 @@ document.addEventListener('click',async e=>{
     }
     case 'another':readingGame();break
     case 'zoom':case 'body':
-      modal('Letra '+k,`<div class="enlarged">${a==='zoom'?picture(k):bodyView(k)}</div><p>${notes[letters.indexOf(k)]}</p>${external(alphabetURL,'Ver o movimento na RTP Ensina')}`)
+      modal('Letra '+k,`<div class="enlarged">${a==='zoom'?picture(k):bodyView(k)}</div><p>${notes[letters.indexOf(k)]}</p>`)
       break
     case 'pair':pairIndex=Number(k);comparePair();break
     case 'pairtest':startQuiz(shuffled(pairs[pairIndex]));break
     case 'recall':recall(k);break
     case 'remember':case 'repeat':{
       const word=deck.shift()
-      if(a==='repeat')deck.push(word)
-      if(deck.length)recall(page,true)
-      else finish(page)
+      if(a==='repeat'){deck.push(word);session.retries++}
+      if(deck.length)showCard()
+      else endDeck()
       break
     }
     case 'auth':case 'register':case 'reset':login(a);break
@@ -557,11 +791,23 @@ window.addEventListener('cloud',e=>{
     dialog.close()
     transfer=null
     render()
-  }else if(e.detail==='progress'&&!quiz&&['aprender','progresso','rever'].includes(page)){
+  }else if(e.detail==='progress'&&($('#theme')||main.querySelector('[data-do^="save:"]'))){
+    for(const button of main.querySelectorAll('[data-do^="save:"]')){
+      const id=button.dataset.do.split(':')[1]
+      button.innerHTML=saveLabel(id)
+      button.setAttribute('aria-pressed',summary().saved.has(id))
+    }
+    if($('#theme')?.value==='guardados')search($('#clip [data-do^="save:"]')?.dataset.do.split(':')[1])
+  }else if(e.detail==='progress'&&page==='conversas')conversations(summary())
+  else if(e.detail==='progress'&&!quiz&&['aprender','progresso','rever'].includes(page)){
     const y=scrollY
     if(page==='rever')review(summary())
     else if(page==='progresso')progress(summary())
-    else home(summary())
+    else {
+      const filter=$('.path [aria-pressed=true]')?.dataset.do
+      home(summary())
+      if(filter)main.querySelector(`[data-do="${filter}"]`)?.click()
+    }
     scrollTo(0,y)
   }
   document.querySelectorAll('.sync').forEach(el=>el.textContent=cloud.status)

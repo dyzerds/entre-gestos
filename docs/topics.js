@@ -1,3 +1,4 @@
+import {groups} from './videos.js'
 export const topics={
   familia:['A família','users','mint','gestos-que-traduzem-familia-em-lingua-gestual',
     'Compara os pares mãe e pai, filha e filho, irmã e irmão. Repara no ponto onde começa cada gesto.',
@@ -12,7 +13,7 @@ export const topics={
     'Tenta indicar o mês atual, o do teu aniversário e o mês em que termina o ano.',
     'Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro'],
   escola:['Da escola ao café','library','pink','da-escola-ao-cafe-em-lingua-gestual',
-    'Acompanha o percurso da professora. Observa se cada gesto usa uma ou duas mãos.',
+    'Acompanha o percurso pelo bairro. Observa se cada gesto usa uma ou duas mãos.',
     'Escolhe três paragens para um passeio. Reproduz cada gesto na ordem do percurso.',
     'Escola|Centro de saúde|Hospital|Supermercado|Centro comercial|Café|Restaurante'],
   transportes:['Transportes','target','mint','carro-mota-e-autocarro-em-lingua-gestual',
@@ -22,8 +23,9 @@ export const topics={
   paises:['Países','book-open','blue','nomes-de-paises-em-lingua-gestual',
     'Compara a posição da mão em relação ao rosto e ao tronco. Escolhe dois países para começar.',
     'Planeia uma viagem com partida em Portugal e duas escalas. Recorda o gesto de cada país.',
-    'Portugal|Espanha|França|Itália|Inglaterra|Estados Unidos da América|Brasil|China|Japão']
+    'Portugal|Espanha|França|Itália|Inglaterra|Estados Unidos da América|Brasil|China|Japão'],
+  ...Object.fromEntries(Object.entries(groups).map(([id,[title,icon,color,tip,task,clips]])=>
+    [id,[title,icon,color,null,tip,task,Object.keys(clips).join('|')]]))
 }
 export const topicLessons=Object.entries(topics).map(([id,[title,icon,color,,,,words]])=>[id,title,words.split('|').length+' palavras',icon,color])
-export const topicURL=id=>'https://ensina.rtp.pt/artigo/'+topics[id][3]+'/'
 

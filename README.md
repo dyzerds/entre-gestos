@@ -2,7 +2,15 @@
 
 [Aprender Língua Gestual Portuguesa](https://dyzerds.github.io/entre-gestos/)
 
-Uma introdução à LGP para quem lê português europeu. Explora o alfabeto manual, pratica a soletração de nomes e revê as letras com exercícios de reconhecimento. As aulas guiadas sobre saudações, números e língua incluem referências externas. Os exercícios são de iniciação e ainda não foram validados por um docente surdo de LGP.
+Uma introdução à LGP para quem lê português europeu. O percurso tem 29 aulas, incluindo seis cenários de conversa. Os exercícios são de iniciação e ainda não foram validados por um docente surdo de LGP.
+
+## Praticar com vídeo
+
+- [Vocabulário](https://dyzerds.github.io/entre-gestos/#vocabulario) permite procurar 90 gestos por palavra ou tema. Usa **Guardar** para os treinar em **Rever**. **Copiar ligação** cria um endereço para o gesto, sem incluir dados do perfil.
+- [Conversas](https://dyzerds.github.io/entre-gestos/#conversas) apresenta 24 intervenções gravadas em LGP. Escolhe uma resposta em português e experimenta comunicá-la em gestos. **Trocar de papel** permite fazer a pergunta ou o pedido antes de ver o exemplo. As alternativas escritas são exercícios de compreensão criados para a aplicação. A prática em gestos é de autoavaliação. Não se utiliza a câmara.
+- [Cinco gestos surpresa](https://dyzerds.github.io/entre-gestos/#treino) sorteia palavras do vocabulário. Tenta recordar cada gesto, compara-o com o vídeo e volta a praticar os mais difíceis.
+
+A conclusão das aulas e os gestos guardados acompanham a conta. As tentativas de uma conversa e a posição dentro de uma prática são temporárias. As aulas temáticas gerais têm sugestões de palavras que podem não aparecer nos vídeos. Nos temas com vídeos individuais, cada palavra tem uma demonstração própria.
 
 ## Conta e sincronização
 
@@ -32,7 +40,8 @@ Em localhost e 127.0.0.1 a aplicação usa os emuladores locais. Inicia-os com `
 - `core.js` contém o catálogo, a agenda de revisões e o formato de cópia v1. Preserva os identificadores das aulas e testa migrações antes de alterar o formato.
 - `storage.js` junta atividades pelo identificador único e trata das cópias externas.
 - `cloud.js` gere a autenticação e a sincronização. Ao acrescentar aulas, atualiza também a lista em `firestore.rules`, testa a separação de contas e publica as regras antes da interface com `firebase deploy --only firestore:rules --project entre-gestos-lgp-dyzerds`.
-- `topics.js` reúne os seis conjuntos de palavras, tarefas e ligações às aulas.
+- `topics.js` reúne os temas e as tarefas. `videos.js` associa os temas e os gestos a vídeos. Os identificadores de vídeo dos favoritos também constam nas regras. Preserva os identificadores em uso em cópias antigas ao atualizar o catálogo.
+- `scenes.js` contém as intervenções, os exercícios e as opções de resposta. A primeira opção é a correta e a interface baralha a ordem.
 - `app.js` gere a navegação por fragmentos e as atividades. Os caminhos relativos permitem servir o projeto em subdiretórios.
 - `pictures.js` identifica as imagens locais de A a Z. Mantém a ordem e confirma a correspondência visual em cada alteração.
 
@@ -42,8 +51,10 @@ Pormenores das 26 letras compostos com a fonte educativa LGP 2021, © Sandra Fel
 
 As [26 ilustrações do alfabeto manual](https://commons.wikimedia.org/wiki/Category:Portuguese_manual_alphabet) são do Secretariado Nacional para a Reabilitação e Integração das Pessoas com Deficiências, Gestuário da Língua Gestual Portuguesa, via Wikimedia Commons, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). O site oculta as legendas por CSS. Os créditos na aplicação incluem ligações individuais aos ficheiros LGP a.jpg a LGP z.jpg. A ilustração de boas-vindas é decorativa e foi gerada com IA.
 
-As demonstrações de [RTP Ensina](https://ensina.rtp.pt/artigo/dizer-o-abecedario-em-lingua-gestual/) e [Infopédia](https://www.infopedia.pt/dicionarios/lingua-gestual/Ol%C3%A1) são consultadas nos sites de origem. Licenças de [Lucide](docs/assets/lucide-license.txt) e [Plus Jakarta Sans](docs/assets/font-license.txt).
+Os vídeos pertencem aos canais originais. A aplicação utiliza o leitor incorporado do YouTube em modo de privacidade melhorada. Abrir uma página com vídeo estabelece ligação ao YouTube e a reprodução requer acesso à internet. Se um vídeo não carregar, experimenta a ligação ao canal por baixo do leitor. Os vídeos não são copiados para o repositório.
+
+Os gestos e as intervenções do [Projeto REDES](https://projetoredes.org/?page_id=384) incluem materiais de [Frequência Bilingue Precoce](https://projetoredes.org/?page_id=7026). As aulas incluem ainda vídeos de [OuVer-te Crescer](https://www.youtube.com/@ouver-tecrescer8565), [Família Acessível](https://www.youtube.com/watch?v=7IZTGaKVCjw) e [A Portuguese in Canada](https://www.youtube.com/watch?v=zhYGb1M4SDQ). Referências complementares em [RTP Ensina](https://ensina.rtp.pt/) e [Infopédia](https://www.infopedia.pt/dicionarios/lingua-gestual/Ol%C3%A1). Licenças de [Lucide](docs/assets/lucide-license.txt) e [Plus Jakarta Sans](docs/assets/font-license.txt).
 
 ### Próximas etapas
 
-Validar as pistas visuais e os exercícios com um docente surdo de LGP. Obter autorização para mostrar vídeos contextuais diretamente nas aulas. Testar a retenção com novos aprendentes e a recuperação de progresso em vários dispositivos antes de expandir o curso.
+Validar as pistas visuais e os exercícios com um docente surdo de LGP. Rever periodicamente a disponibilidade dos vídeos e testar a retenção com novos aprendentes.

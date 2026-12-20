@@ -11,7 +11,28 @@ service cloud.firestore {
             && e.date is string && e.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && e.t is int && e.t >= 0 && e.t <= 8640000000000000
             && ((e.kind in ['study','hit','miss','flag'] && e.key.matches('[A-Z]'))
-            || (e.kind == 'lesson' && e.key in ['alfabeto','nomes','saudacoes','numeros','lingua','familia','semana','meses','escola','transportes','paises']));
+            || (e.kind in ['save','unsave'] && e.key in [
+                '4zAy4B3WKFI','RvC07TFUr94','aDRV-nYdrjQ','CTY-Ro0NLhY','O474iANPHw8','eXwTNPAyXy0',
+                'yb11HE6CMi8','baEcZn3oyp4','U8ES7QR_2iw','JGmN6RXjyWI','eDjpTe-KSVg','7SPq0bm81-I',
+                'GXrqZXTG9aU','mzzFLroFJdY','a-bLnNo4WDE','MHaI8uKsjbk','3mtQjJSDRYE','zw3cZDv7s94',
+                'FRw-Si1PI18','HuITW9wO69s','9laulgeRS-s','wtFejDIXOqI','hgw1L-JyHtI','fAyEZM3tpkw',
+                'fbPwBR3eiLk','-RBussA1XJI','Yd8cjztmrPs','8IyJ3glxhNE','IJXj3k8tXLI','u2jR6P_8mpE',
+                'LqrIhWRltyk','Vwh7_CHHzIs','Qly6jgVkyFs','-YMlx6j8Vww','QtYvtAd-Iw4','oqUllOVySBA',
+                '1Bw91qnW_H0','tAUitD8QLho','uDAZfLZ5fYY','_mJ9BY1DpYs','7zPyH_On0dU','G7W_tC5Ia_4',
+                'JpeabWGDSvc','_gHekDr1JXs','FHVPIwO6iEY','NiGxTBdDiKw','o2gYLP5Jb5c','ALed9R9fR_w',
+                'hgOU9JDWKRo','CAgS2uDApH4','aykesXYbQeA','WuqMb5HgsxU','umViyh55XJg','npe_-2q4iho',
+                'FGJLd1VaAmY','G8wSFUO3H6I','jgxsldQZDpQ','dXoVPPMjNzM','MA8jUK7cS3E','OWnB3MHox3Y',
+                'NtjNCL5kwr4','G2_BpFQWu3c','ZpTtsAC1ZxQ','_yfNvo4kmzA','lTuqeL2sS2U','qWFLGKdvSJE',
+                '2prmckq6SA8','vkZF2cxltAY','ExpEizcpz9A','BCXjzKlhGTY','wyk4E_jQN1k','KFkBHoiC82U',
+                'kRnk_AdN1nQ','1P7dZToUx2Q','ZfmoOCbgQh8','yn-ZVgqSRk0','yRpiVma1z_k','ywyWynLbt9w',
+                'WaJmvcVW_J4','XWgJo-xmztc','TjwAE2pFKlI','KdAWKEgUesg','wyT5DLEXiss','WmZFU2aywQQ',
+                'Cg-3V8c9Dw4','GQaDMsEqsHA','j5R8GdaPPlw','uXnm3YBtNn4','MmWfwKyWJsw','igwWQvuR3dM'])
+            || (e.kind == 'lesson' && e.key in [
+                'alfabeto','nomes','saudacoes','numeros','lingua','familia',
+                'semana','meses','escola','transportes','paises','perguntas',
+                'parentes','frutas','mesa','legumes','rotina','roupa',
+                'afetos','movimento','tempo','praia','natal','encontro',
+                'viagem','inscricao','turma','horario','recados']));
       }
       allow read: if owner();
       allow create: if owner() && valid(request.resource.data);

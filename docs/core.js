@@ -1,4 +1,6 @@
 import {topicLessons} from './topics.js'
+import {sceneLessons} from './scenes.js'
+import {clipsById} from './videos.js'
 export const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 export const lessons = [
   ['alfabeto','Alfabeto manual','26 letras','case-upper','blue'],
@@ -6,7 +8,7 @@ export const lessons = [
   ['saudacoes','Saudações e despedidas','2 gestos em contexto','hand','mint'],
   ['numeros','Números de 1 a 10','10 números','hash','pink'],
   ['lingua','Conhecer a LGP','Língua e cultura','messages-square','blue'],
-  ...topicLessons
+  ...topicLessons,...sceneLessons
 ]
 export const day = (date=new Date()) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 export function plus(d,n){
@@ -21,11 +23,13 @@ export function sequence(text){
   })
 }
 export function stats(events, today=day()){
-  const days=new Set(), done=new Set(), seen=new Set(), schedule={}
+  const days=new Set(), done=new Set(), seen=new Set(), saved=new Set(), schedule={}
   let hits=0, total=0, last
   for(const e of [...events].sort((a,b)=>a.t-b.t || a.id.localeCompare(b.id))){
     days.add(e.date)
     if(e.kind==='lesson') done.add(e.key)
+    if(e.kind==='save')saved.add(e.key)
+    if(e.kind==='unsave')saved.delete(e.key)
     if(e.kind==='study'){
       seen.add(e.key)
       last=e.key
@@ -41,7 +45,7 @@ export function stats(events, today=day()){
   if(seen.size===26)done.add('alfabeto')
   const ordered=Object.keys(schedule).sort((a,b)=>schedule[a].due.localeCompare(schedule[b].due))
   const due=ordered.filter(l=>schedule[l].due<=today)
-  return {days,done,seen,last,hits,total,due,next:schedule[ordered[due.length]]?.due}
+  return {days,done,seen,saved,last,hits,total,due,next:schedule[ordered[due.length]]?.due}
 }
 export const uuid=()=>crypto.randomUUID()
 export const profile=(name='O meu perfil')=>({name,id:uuid(),events:[]})
@@ -52,7 +56,9 @@ export function decode(text){
   if(data?.app!=='entre-gestos'||data.version!==1||!validID(p?.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>32||!Array.isArray(p.events))throw Error('perfil')
   const ids=new Set()
   const events=p.events.map(e=>{
-    const keyOK=e.kind==='lesson' ? lessons.some(l=>l[0]===e.key) : ['study','hit','miss','flag'].includes(e.kind)&&letters.includes(e.key)
+    const keyOK=e.kind==='lesson' ? lessons.some(l=>l[0]===e.key)
+      : ['save','unsave'].includes(e.kind) ? clipsById.has(e.key)
+      : ['study','hit','miss','flag'].includes(e.kind)&&letters.includes(e.key)
     if(!validID(e.id)||ids.has(e.id)||!keyOK||!Number.isSafeInteger(e.t)||e.t<0||e.t>8640000000000000||typeof e.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(e.date)||plus(e.date,0)!==e.date)throw Error('atividade')
     ids.add(e.id)
     return {id:e.id,t:e.t,date:e.date,kind:e.kind,key:e.key}
